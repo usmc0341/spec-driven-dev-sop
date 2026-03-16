@@ -11,7 +11,7 @@
 From inside Claude Code, add this repo as a marketplace and install:
 
 ```
-/plugin marketplace add invite-networks/spec-driven-dev-sop
+/plugin marketplace add usmc0341/spec-driven-dev-sop
 /plugin install spec-driven-dev-sop
 ```
 
@@ -24,15 +24,15 @@ Add to your project's `.claude/settings.json` so the plugin loads automatically 
 ```json
 {
   "extraKnownMarketplaces": {
-    "invite-networks": {
+    "usmc0341": {
       "source": {
         "source": "github",
-        "repo": "invite-networks/spec-driven-dev-sop"
+        "repo": "usmc0341/spec-driven-dev-sop"
       }
     }
   },
   "enabledPlugins": {
-    "spec-driven-dev-sop@invite-networks": true
+    "spec-driven-dev-sop@usmc0341": true
   }
 }
 ```
