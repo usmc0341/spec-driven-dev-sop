@@ -1,0 +1,93 @@
+%% ============================================================
+%% USE-CASE DIAGRAM TEMPLATE
+%% Style    : Mermaid flowchart LR (left-to-right)
+%% Purpose  : Map actors to the capabilities they invoke
+%% Version  : 1.0.0
+%% Updated  : 2026-03-16
+%% ============================================================
+%% MERMAID STANDARDS
+%%   - Double-quote labels containing special characters
+%%   - Use <br> for line breaks inside labels
+%%   - Explicit direction (LR)
+%%   - Stable short node IDs (act_, uc_)
+%%   - Max 5 words per label
+%% ============================================================
+
+flowchart LR
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] ACTORS
+    %% Replace or extend the actors below to match your domain.
+    %% Use act_ prefix for all actor node IDs.
+    %% ----------------------------------------------------------
+    act_pu(["Primary User"])
+    act_admin(["Admin User"])
+    act_ext(["External System"])
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] USE-CASE GROUP — CRUD Operations
+    %% Rename, add, or remove use cases to reflect your domain
+    %% capabilities. Use uc_ prefix for all use-case node IDs.
+    %% ----------------------------------------------------------
+    subgraph sys["System Boundary"]
+        direction TB
+
+        uc_create["Create Entity"]
+        uc_read["Read Entity"]
+        uc_update["Update Entity"]
+        uc_delete["Delete Entity"]
+
+        %% [CUSTOMIZE] USE-CASE GROUP — Administration
+        %% Add admin-specific capabilities here.
+        uc_config["Configure Settings"]
+        uc_monitor["Monitor Health"]
+
+        %% [CUSTOMIZE] USE-CASE GROUP — Integration
+        %% Add integration or async use cases here.
+        uc_webhook["Receive Webhook"]
+        uc_export["Export Data"]
+    end
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] ACTOR-TO-USE-CASE EDGES
+    %% Draw an edge from each actor to every use case it may
+    %% invoke. Add labels for preconditions where useful.
+    %% ----------------------------------------------------------
+
+    %% Primary User capabilities
+    act_pu --> uc_create
+    act_pu --> uc_read
+    act_pu --> uc_update
+    act_pu --> uc_delete
+
+    %% Admin User capabilities (superset of primary + admin ops)
+    act_admin --> uc_create
+    act_admin --> uc_read
+    act_admin --> uc_update
+    act_admin --> uc_delete
+    act_admin --> uc_config
+    act_admin --> uc_monitor
+
+    %% External System capabilities
+    act_ext --> uc_webhook
+    act_ext --> uc_export
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] INCLUDES / EXTENDS
+    %% Model <<include>> and <<extend>> relationships between
+    %% use cases with dotted edges and labels.
+    %% ----------------------------------------------------------
+    uc_create -.->|"includes"| uc_read
+    uc_update -.->|"includes"| uc_read
+    uc_delete -.->|"extends"| uc_read
+
+    %% ----------------------------------------------------------
+    %% STYLING
+    %% ----------------------------------------------------------
+    classDef actor fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
+    classDef usecase fill:#fff9c4,stroke:#f9a825,stroke-width:1px
+    classDef boundary fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+
+    class act_pu,act_admin,act_ext actor
+    class uc_create,uc_read,uc_update,uc_delete,uc_config,uc_monitor,uc_webhook,uc_export usecase
+    class sys boundary

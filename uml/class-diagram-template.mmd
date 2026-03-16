@@ -1,0 +1,156 @@
+%% ============================================================
+%% CLASS DIAGRAM TEMPLATE
+%% Style    : Mermaid classDiagram
+%% Purpose  : Model domain entities, attributes, and relations
+%% Version  : 1.0.0
+%% Updated  : 2026-03-16
+%% ============================================================
+%% MERMAID STANDARDS
+%%   - Double-quote labels containing special characters
+%%   - Use <br> for line breaks inside labels
+%%   - Explicit direction via classDiagram directive
+%%   - Stable short node IDs (class names)
+%%   - Max 5 words per label
+%% ============================================================
+
+classDiagram
+    direction TB
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] ENTITY — Primary Domain Object
+    %% Rename this class and its attributes to match your core
+    %% aggregate root. Adjust visibility (+public, -private,
+    %% #protected, ~package) as needed.
+    %% ----------------------------------------------------------
+    class Entity {
+        +String id
+        +String name
+        +String status
+        +DateTime createdAt
+        +DateTime updatedAt
+        -String internalRef
+        +create() Entity
+        +update(payload) Entity
+        +delete() void
+        +validate() bool
+    }
+    %% [CUSTOMIZE] Add domain-specific attributes above.
+    %% Example: +Decimal amount, +Address shippingAddr
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] POLICY — Business Rule Container
+    %% Rename and extend to hold your domain-specific invariants,
+    %% authorization rules, or workflow constraints.
+    %% ----------------------------------------------------------
+    class Policy {
+        +String id
+        +String name
+        +String description
+        +String ruleExpression
+        +Boolean isActive
+        +DateTime effectiveFrom
+        +DateTime effectiveUntil
+        +evaluate(context) bool
+        +activate() void
+        +deactivate() void
+    }
+    %% [CUSTOMIZE] Replace ruleExpression with your rule engine
+    %% format: JSON-Logic, OPA Rego path, CEL expression, etc.
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] AUDIT EVENT — Immutable Change Record
+    %% Adjust fields to match your audit/compliance requirements.
+    %% ----------------------------------------------------------
+    class AuditEvent {
+        +String id
+        +String entityId
+        +String entityType
+        +String action
+        +String actorId
+        +String actorType
+        +JSON previousState
+        +JSON newState
+        +DateTime occurredAt
+        +String correlationId
+        +record() void
+    }
+    %% [CUSTOMIZE] Add fields like ipAddress, userAgent, or
+    %% tenantId if your compliance model requires them.
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] USER — Actor / Identity
+    %% Adapt to your identity provider model. Add roles, scopes,
+    %% or tenant references as needed.
+    %% ----------------------------------------------------------
+    class User {
+        +String id
+        +String email
+        +String displayName
+        +String role
+        +Boolean isActive
+        +DateTime lastLoginAt
+        +authenticate(credentials) Token
+        +authorize(action, resource) bool
+        +deactivate() void
+    }
+    %% [CUSTOMIZE] If using RBAC, replace role with a Role
+    %% collection. If multi-tenant, add tenantId.
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] VALUE OBJECTS
+    %% Add value objects your entities depend on.
+    %% ----------------------------------------------------------
+    class Status {
+        <<enumeration>>
+        PENDING
+        ACTIVE
+        SUSPENDED
+        COMPLETED
+        CANCELED
+    }
+    %% [CUSTOMIZE] Extend or replace status values to match
+    %% your entity lifecycle states.
+
+    class Address {
+        <<value object>>
+        +String street
+        +String city
+        +String region
+        +String postalCode
+        +String countryCode
+        +validate() bool
+    }
+    %% [CUSTOMIZE] Remove Address if not relevant; add your own
+    %% value objects (Money, DateRange, Coordinate, etc.).
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] RELATIONSHIPS
+    %% Adjust cardinality and relationship types:
+    %%   --|>   Inheritance
+    %%   --*    Composition
+    %%   --o    Aggregation
+    %%   -->    Association
+    %%   ..>    Dependency
+    %% ----------------------------------------------------------
+
+    %% A User owns zero-or-many Entities
+    User "1" --> "0..*" Entity : "owns"
+
+    %% An Entity enforces one-or-many Policies
+    Entity "1" --> "1..*" Policy : "enforces"
+
+    %% An Entity emits zero-or-many AuditEvents
+    Entity "1" --> "0..*" AuditEvent : "emits"
+
+    %% A User triggers zero-or-many AuditEvents
+    User "1" --> "0..*" AuditEvent : "triggers"
+
+    %% An Entity holds a Status value
+    Entity --> Status : "has"
+
+    %% [CUSTOMIZE] Policy may reference an Entity type
+    Policy "0..*" --> "1" Entity : "governs"
+
+    %% [CUSTOMIZE] Add composition/aggregation edges for
+    %% value objects embedded inside entities.
+    Entity --* Address : "contains"

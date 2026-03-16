@@ -1,0 +1,127 @@
+%% ============================================================
+%% STATE DIAGRAM TEMPLATE — Generic Entity Lifecycle
+%% Style    : Mermaid stateDiagram-v2
+%% Purpose  : Model every state an entity can occupy and the
+%%            triggers that cause transitions between them.
+%% Version  : 1.0.0
+%% Updated  : 2026-03-16
+%% ============================================================
+%% MERMAID STANDARDS
+%%   - Double-quote labels containing special characters
+%%   - Use <br> for line breaks inside labels
+%%   - Explicit direction via direction keyword
+%%   - Stable short state IDs
+%%   - Max 5 words per label
+%% ============================================================
+
+stateDiagram-v2
+    direction LR
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] STATES
+    %% Rename, add, or remove states to match your domain
+    %% entity lifecycle. Keep IDs short and stable.
+    %% ----------------------------------------------------------
+
+    [*] --> PENDING : "Entity created"
+
+    state PENDING {
+        %% [CUSTOMIZE] Internal activities while pending.
+        %% Example: awaiting approval, initial validation.
+        direction LR
+        pe_validate --> pe_enrich : "Fields valid"
+        pe_enrich --> pe_ready : "Defaults applied"
+    }
+
+    state ACTIVE {
+        %% [CUSTOMIZE] Internal activities while active.
+        %% Example: processing orders, serving requests.
+        direction LR
+        ac_running --> ac_updated : "Mutation received"
+        ac_updated --> ac_running : "Saved"
+    }
+
+    state SUSPENDED {
+        %% [CUSTOMIZE] Internal activities while suspended.
+        %% Example: under review, rate-limited, payment hold.
+        direction LR
+        su_held --> su_reviewed : "Review complete"
+    }
+
+    state COMPLETED {
+        %% [CUSTOMIZE] Terminal happy-path state.
+        %% No outgoing transitions except to [*].
+        direction LR
+        co_finalized --> co_archived : "Retention met"
+    }
+
+    state CANCELED {
+        %% [CUSTOMIZE] Terminal abort state.
+        %% No outgoing transitions except to [*].
+        direction LR
+        ca_cleaned --> ca_archived : "Cleanup done"
+    }
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] TRANSITIONS — Happy Path
+    %% Adjust trigger names to match your domain events or
+    %% command names (e.g., approve, publish, ship).
+    %% ----------------------------------------------------------
+    PENDING   --> ACTIVE    : "activate()"
+    ACTIVE    --> COMPLETED : "complete()"
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] TRANSITIONS — Suspend / Resume
+    %% Add reason codes or guard conditions in the labels.
+    %% ----------------------------------------------------------
+    ACTIVE    --> SUSPENDED : "suspend(reason)"
+    SUSPENDED --> ACTIVE    : "resume()"
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] TRANSITIONS — Cancellation
+    %% Define which states allow cancellation and any
+    %% preconditions (e.g., no in-flight work).
+    %% ----------------------------------------------------------
+    PENDING   --> CANCELED  : "cancel()"
+    ACTIVE    --> CANCELED  : "cancel()"
+    SUSPENDED --> CANCELED  : "cancel()"
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] TRANSITIONS — Terminal
+    %% Map terminal states to the UML final state.
+    %% ----------------------------------------------------------
+    COMPLETED --> [*]
+    CANCELED  --> [*]
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] TRANSITIONS — Reopen / Retry
+    %% Uncomment if your lifecycle supports reopening from
+    %% a terminal state.
+    %% ----------------------------------------------------------
+    %% COMPLETED --> ACTIVE : "reopen()"
+    %% CANCELED  --> PENDING : "retry()"
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] GUARD CONDITIONS
+    %% Document guards that must be true for a transition
+    %% to fire. Encode them in the label or as notes.
+    %% ----------------------------------------------------------
+    note right of PENDING
+        Guard: all required<br>fields populated and<br>no duplicate key
+    end note
+
+    note right of ACTIVE
+        Guard: at least one<br>policy evaluates true
+    end note
+
+    note right of SUSPENDED
+        Guard: suspension reason<br>is a valid enum value
+    end note
+
+    note left of COMPLETED
+        Invariant: no further<br>mutations allowed after<br>completion
+    end note
+
+    note left of CANCELED
+        Invariant: side effects<br>rolled back or<br>compensated
+    end note

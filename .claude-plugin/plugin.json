@@ -1,0 +1,25 @@
+{
+  "name": "spec-driven-dev-sop",
+  "displayName": "Spec-Driven Development SOP",
+  "description": "Complete specification-driven development framework with 28 skills for bootstrapping projects, generating requirements, threat modeling, infrastructure review, and enforcing engineering standards. Includes templates, standards, checklists, knowledge patterns, infrastructure modules, and operational runbooks.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Invite Networks"
+  },
+  "repository": "https://github.com/invite-networks/spec-driven-dev-sop",
+  "license": "MIT",
+  "keywords": [
+    "sop",
+    "spec-driven",
+    "requirements",
+    "architecture",
+    "security",
+    "threat-modeling",
+    "terraform",
+    "observability",
+    "checklists",
+    "templates",
+    "engineering-standards"
+  ],
+  "skills": "./skills/"
+}

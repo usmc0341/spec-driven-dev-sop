@@ -1,0 +1,214 @@
+%% ============================================================
+%% ARCHITECTURE OVERVIEW TEMPLATE — Layered with Trust Zones
+%% Style    : Mermaid flowchart TB (top-to-bottom)
+%% Purpose  : Provide a single-page view of the full system
+%%            architecture organized by trust boundary layers.
+%% Version  : 1.0.0
+%% Updated  : 2026-03-16
+%% ============================================================
+%% MERMAID STANDARDS
+%%   - Double-quote labels containing special characters
+%%   - Use <br> for line breaks inside labels
+%%   - Explicit direction (TB)
+%%   - Stable short node IDs (zone prefix + component)
+%%   - Max 5 words per label
+%% ============================================================
+
+flowchart TB
+
+    %% ==========================================================
+    %% [CUSTOMIZE] ZONE 1 — External / Untrusted
+    %% List every external actor that touches your system:
+    %% browsers, mobile apps, partner APIs, IoT devices.
+    %% ==========================================================
+    subgraph zone_ext["EXTERNAL / UNTRUSTED"]
+        direction LR
+        ext_browser(["Web Browser"])
+        ext_mobile(["Mobile App"])
+        ext_partner(["Partner API"])
+        ext_webhook(["Webhook Source"])
+    end
+    %% [CUSTOMIZE] Add or remove external actors above.
+
+    %% ----------------------------------------------------------
+    %% TRUST BOUNDARY: External --> Edge
+    %% All traffic crosses TLS termination and WAF here.
+    %% ----------------------------------------------------------
+
+    %% ==========================================================
+    %% [CUSTOMIZE] ZONE 2 — Edge / API
+    %% Components that sit at the network perimeter and handle
+    %% cross-cutting concerns before requests reach app logic.
+    %% ==========================================================
+    subgraph zone_edge["EDGE / API — Trust Boundary"]
+        direction LR
+        edge_cdn["CDN<br>Static assets"]
+        edge_waf["WAF<br>Threat filtering"]
+        edge_lb["Load Balancer<br>TLS termination"]
+        edge_gw["API Gateway<br>Auth, rate limit,<br>routing"]
+    end
+    %% [CUSTOMIZE] Add service mesh sidecar, BFF, or GraphQL
+    %% gateway if applicable.
+
+    %% ----------------------------------------------------------
+    %% TRUST BOUNDARY: Edge --> Application
+    %% Requests are authenticated and carry verified claims.
+    %% ----------------------------------------------------------
+
+    %% ==========================================================
+    %% [CUSTOMIZE] ZONE 3 — Application
+    %% Core services that implement business logic. Group by
+    %% bounded context or domain capability.
+    %% ==========================================================
+    subgraph zone_app["APPLICATION — Trusted"]
+        direction LR
+
+        subgraph bc_core["Core Domain"]
+            direction TB
+            app_cmdsvc["Command Service<br>Write operations"]
+            app_qrysvc["Query Service<br>Read operations"]
+            app_worker["Background Worker<br>Async processing"]
+        end
+        %% [CUSTOMIZE] Rename bc_core to your bounded context.
+
+        subgraph bc_iam["Identity and Access"]
+            direction TB
+            app_auth["Auth Service<br>Token issuance"]
+            app_perm["Permission Service<br>RBAC evaluation"]
+        end
+        %% [CUSTOMIZE] Replace with your IAM solution or remove
+        %% if using a managed provider (Auth0, Cognito, etc.).
+
+        subgraph bc_notify["Notifications"]
+            direction TB
+            app_notif["Notification Svc<br>Email, SMS, push"]
+            app_tmpl["Template Engine<br>Render messages"]
+        end
+        %% [CUSTOMIZE] Add or remove bounded-context subgraphs.
+    end
+
+    %% ----------------------------------------------------------
+    %% TRUST BOUNDARY: Application --> Data
+    %% Only application services may access data stores directly.
+    %% ----------------------------------------------------------
+
+    %% ==========================================================
+    %% [CUSTOMIZE] ZONE 4 — Data
+    %% All persistent storage. No external or edge component
+    %% should have direct access to this zone.
+    %% ==========================================================
+    subgraph zone_data["DATA — Restricted"]
+        direction LR
+        data_primary[("Primary DB<br>PostgreSQL / MySQL")]
+        data_cache[("Cache<br>Redis / Memcached")]
+        data_queue[("Message Queue<br>Kafka / SQS")]
+        data_search[("Search Index<br>Elasticsearch")]
+        data_blob[("Object Store<br>S3 / GCS")]
+        data_audit[("Audit Store<br>Immutable log")]
+    end
+    %% [CUSTOMIZE] Replace placeholder tech names with your
+    %% actual data store technologies and instance names.
+
+    %% ==========================================================
+    %% [CUSTOMIZE] ZONE 5 — Observability
+    %% Monitoring, logging, tracing, and alerting components.
+    %% Spans all trust zones via sidecars or agents.
+    %% ==========================================================
+    subgraph zone_obs["OBSERVABILITY — Cross-Cutting"]
+        direction LR
+        obs_metrics["Metrics<br>Prometheus / DD"]
+        obs_logs["Log Aggregator<br>ELK / CloudWatch"]
+        obs_traces["Distributed Tracing<br>Jaeger / X-Ray"]
+        obs_alerts["Alerting<br>PagerDuty / OpsGenie"]
+        obs_dash["Dashboards<br>Grafana / Datadog"]
+    end
+    %% [CUSTOMIZE] Replace placeholder tool names with your
+    %% actual observability stack.
+
+    %% ==========================================================
+    %% EDGES — External to Edge
+    %% ==========================================================
+    ext_browser -->|"HTTPS"| edge_cdn
+    ext_browser -->|"HTTPS"| edge_waf
+    ext_mobile -->|"HTTPS"| edge_waf
+    ext_partner -->|"mTLS"| edge_waf
+    ext_webhook -->|"HTTPS + HMAC"| edge_waf
+    edge_cdn -->|"Cache miss"| edge_lb
+    edge_waf -->|"Filtered traffic"| edge_lb
+    edge_lb -->|"Routed request"| edge_gw
+
+    %% ==========================================================
+    %% EDGES — Edge to Application
+    %% ==========================================================
+    edge_gw -->|"Authed request"| app_cmdsvc
+    edge_gw -->|"Authed request"| app_qrysvc
+    edge_gw -->|"Token request"| app_auth
+
+    %% ==========================================================
+    %% [CUSTOMIZE] EDGES — Intra-Application
+    %% ==========================================================
+    app_cmdsvc -->|"Permission check"| app_perm
+    app_qrysvc -->|"Permission check"| app_perm
+    app_auth -->|"Role lookup"| app_perm
+    app_cmdsvc -->|"Domain event"| app_worker
+    app_worker -->|"Send notification"| app_notif
+    app_notif -->|"Render template"| app_tmpl
+
+    %% ==========================================================
+    %% [CUSTOMIZE] EDGES — Application to Data
+    %% ==========================================================
+    app_cmdsvc -->|"Write"| data_primary
+    app_cmdsvc -->|"Invalidate"| data_cache
+    app_cmdsvc -->|"Publish event"| data_queue
+    app_cmdsvc -->|"Audit record"| data_audit
+    app_qrysvc -->|"Read"| data_cache
+    app_qrysvc -->|"Read (miss)"| data_primary
+    app_qrysvc -->|"Search"| data_search
+    app_worker -->|"Consume event"| data_queue
+    app_worker -->|"Index update"| data_search
+    app_worker -->|"File upload"| data_blob
+    app_notif -->|"Template fetch"| data_blob
+
+    %% ==========================================================
+    %% EDGES — Observability (dashed = telemetry)
+    %% ==========================================================
+    edge_gw -.->|"Metrics"| obs_metrics
+    app_cmdsvc -.->|"Logs + Traces"| obs_logs
+    app_qrysvc -.->|"Logs + Traces"| obs_logs
+    app_worker -.->|"Logs + Traces"| obs_logs
+    app_cmdsvc -.->|"Spans"| obs_traces
+    app_qrysvc -.->|"Spans"| obs_traces
+    data_primary -.->|"Slow query log"| obs_logs
+    obs_metrics -.->|"Alert rules"| obs_alerts
+    obs_logs -.->|"Log alerts"| obs_alerts
+    obs_metrics -.->|"Panels"| obs_dash
+    obs_traces -.->|"Service map"| obs_dash
+
+    %% ==========================================================
+    %% TRUST BOUNDARY ANNOTATIONS
+    %% ==========================================================
+    note_tb1["All traffic entering<br>Edge zone must pass<br>WAF + TLS termination"]
+    note_tb2["Application zone<br>requires verified JWT<br>on every request"]
+    note_tb3["Data zone allows<br>only app-layer<br>service accounts"]
+
+    %% ----------------------------------------------------------
+    %% STYLING
+    %% ----------------------------------------------------------
+    classDef extZone fill:#ffebee,stroke:#c62828,stroke-width:2px
+    classDef edgeZone fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef appZone fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef dataZone fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    classDef obsZone fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,stroke-dasharray: 5 5
+    classDef extNode fill:#ffcdd2,stroke:#c62828,stroke-width:1px
+    classDef edgeNode fill:#ffe0b2,stroke:#e65100,stroke-width:1px
+    classDef appNode fill:#c8e6c9,stroke:#2e7d32,stroke-width:1px
+    classDef dataNode fill:#bbdefb,stroke:#1565c0,stroke-width:1px
+    classDef obsNode fill:#e1bee7,stroke:#7b1fa2,stroke-width:1px
+    classDef noteStyle fill:#fffde7,stroke:#f9a825,stroke-width:1px,font-style:italic
+
+    class ext_browser,ext_mobile,ext_partner,ext_webhook extNode
+    class edge_cdn,edge_waf,edge_lb,edge_gw edgeNode
+    class app_cmdsvc,app_qrysvc,app_worker,app_auth,app_perm,app_notif,app_tmpl appNode
+    class data_primary,data_cache,data_queue,data_search,data_blob,data_audit dataNode
+    class obs_metrics,obs_logs,obs_traces,obs_alerts,obs_dash obsNode
+    class note_tb1,note_tb2,note_tb3 noteStyle

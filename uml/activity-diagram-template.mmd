@@ -1,0 +1,146 @@
+%% ============================================================
+%% ACTIVITY DIAGRAM TEMPLATE — Generic Business Process
+%% Style    : Mermaid flowchart TD (top-down)
+%% Purpose  : Visualize end-to-end process flow including
+%%            happy path, decision nodes, and error handling.
+%% Version  : 1.0.0
+%% Updated  : 2026-03-16
+%% ============================================================
+%% MERMAID STANDARDS
+%%   - Double-quote labels containing special characters
+%%   - Use <br> for line breaks inside labels
+%%   - Explicit direction (TD)
+%%   - Stable short node IDs (trg_, act_, dec_, err_, end_)
+%%   - Max 5 words per label
+%% ============================================================
+
+flowchart TD
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] TRIGGER
+    %% Replace with the actual event or action that initiates
+    %% your business process (HTTP request, queue message,
+    %% scheduled job, user action, etc.).
+    %% ----------------------------------------------------------
+    trg_start(["Process triggered"])
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] INPUT VALIDATION
+    %% List the checks performed on incoming data before
+    %% any business logic executes.
+    %% ----------------------------------------------------------
+    act_validate["Validate input<br>schema and fields"]
+
+    dec_valid{"Input valid?"}
+
+    err_invalid["Return validation<br>error response"]
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] AUTHENTICATION / AUTHORIZATION
+    %% Adjust to your auth model: JWT, session, API key.
+    %% ----------------------------------------------------------
+    act_auth["Verify caller<br>identity and perms"]
+
+    dec_auth{"Authorized?"}
+
+    err_unauth["Return 401 or 403<br>error response"]
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] BUSINESS LOGIC — Primary Processing
+    %% Break your core logic into discrete steps. Add or
+    %% remove activity nodes to match reality.
+    %% ----------------------------------------------------------
+    act_fetch["Fetch current<br>entity state"]
+
+    dec_exists{"Entity exists?"}
+
+    err_notfound["Return 404<br>not found"]
+
+    act_rules["Evaluate business<br>rules and policies"]
+
+    dec_rules{"Rules pass?"}
+
+    err_rules["Return 422<br>rule violation"]
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] SIDE EFFECTS
+    %% Add persistence, cache updates, notifications, or
+    %% external system calls.
+    %% ----------------------------------------------------------
+    act_persist["Persist state<br>change to DB"]
+
+    dec_persist{"Persist OK?"}
+
+    err_persist["Rollback and return<br>500 internal error"]
+
+    act_audit["Write audit<br>event record"]
+
+    act_notify["Dispatch domain<br>event or webhook"]
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] COMPLETION
+    %% Adjust the success response shape and any cleanup.
+    %% ----------------------------------------------------------
+    act_respond["Build success<br>response payload"]
+
+    end_done(["Process complete"])
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] ERROR TERMINAL
+    %% Centralized error exit if you prefer a single node,
+    %% or keep per-step error exits above.
+    %% ----------------------------------------------------------
+    end_err(["Process aborted"])
+
+    %% ----------------------------------------------------------
+    %% EDGES — Happy Path
+    %% ----------------------------------------------------------
+    trg_start --> act_validate
+    act_validate --> dec_valid
+
+    dec_valid -->|"Yes"| act_auth
+    dec_valid -->|"No"| err_invalid
+
+    act_auth --> dec_auth
+    dec_auth -->|"Yes"| act_fetch
+    dec_auth -->|"No"| err_unauth
+
+    act_fetch --> dec_exists
+    dec_exists -->|"Yes"| act_rules
+    dec_exists -->|"No"| err_notfound
+
+    act_rules --> dec_rules
+    dec_rules -->|"Yes"| act_persist
+    dec_rules -->|"No"| err_rules
+
+    act_persist --> dec_persist
+    dec_persist -->|"Yes"| act_audit
+    dec_persist -->|"No"| err_persist
+
+    act_audit --> act_notify
+    act_notify --> act_respond
+    act_respond --> end_done
+
+    %% ----------------------------------------------------------
+    %% EDGES — Error Paths
+    %% ----------------------------------------------------------
+    err_invalid --> end_err
+    err_unauth --> end_err
+    err_notfound --> end_err
+    err_rules --> end_err
+    err_persist --> end_err
+
+    %% ----------------------------------------------------------
+    %% STYLING
+    %% ----------------------------------------------------------
+    classDef trigger fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    classDef activity fill:#e3f2fd,stroke:#1565c0,stroke-width:1px
+    classDef decision fill:#fff9c4,stroke:#f9a825,stroke-width:2px
+    classDef errorNode fill:#ffcdd2,stroke:#c62828,stroke-width:1px
+    classDef terminal fill:#e0e0e0,stroke:#424242,stroke-width:2px
+
+    class trg_start trigger
+    class act_validate,act_auth,act_fetch,act_rules,act_persist,act_audit,act_notify,act_respond activity
+    class dec_valid,dec_auth,dec_exists,dec_rules,dec_persist decision
+    class err_invalid,err_unauth,err_notfound,err_rules,err_persist errorNode
+    class end_done,end_err terminal

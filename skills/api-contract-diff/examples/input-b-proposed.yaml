@@ -1,0 +1,78 @@
+openapi: "3.0.3"
+info:
+  title: Product Catalog API
+  version: "2.3.1"
+  description: API for browsing and searching the product catalog. Supports filtering by category and pagination.
+
+servers:
+  - url: https://api.example.com
+
+paths:
+  /v2/products:
+    get:
+      summary: List products
+      description: Returns a paginated list of products from the catalog. Use the `category` parameter to filter results and `limit` to control page size.
+      operationId: listProducts
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A list of products.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /v2/products/{id}:
+    get:
+      summary: Get product by ID
+      operationId: getProductById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The requested product.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Product not found.
+
+components:
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "prod-10042"
+        name:
+          type: string
+          example: "Premium Widget Pro"
+        description:
+          type: string
+          example: "A high-quality premium widget for professional use."
+        price:
+          type: number
+          format: double
+          example: 24.99
+        category:
+          type: string
+          example: "general"

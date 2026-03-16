@@ -1,0 +1,132 @@
+%% ============================================================
+%% DATA FLOW DIAGRAM TEMPLATE
+%% Style    : Mermaid flowchart LR (left-to-right)
+%% Purpose  : Show how data moves between external systems,
+%%            internal services, and data stores.
+%% Version  : 1.0.0
+%% Updated  : 2026-03-16
+%% ============================================================
+%% MERMAID STANDARDS
+%%   - Double-quote labels containing special characters
+%%   - Use <br> for line breaks inside labels
+%%   - Explicit direction (LR)
+%%   - Stable short node IDs (ext_, proc_, ds_)
+%%   - Max 5 words per label
+%% ============================================================
+
+flowchart LR
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] EXTERNAL ENTITIES (Data Sources / Sinks)
+    %% Replace with your actual external actors: mobile app,
+    %% partner API, SaaS webhook, IoT device, etc.
+    %% Use ext_ prefix for all external entity IDs.
+    %% ----------------------------------------------------------
+    ext_client(["Client Application"])
+    ext_partner(["Partner API"])
+    ext_webhook(["Webhook Source"])
+    ext_report(["Reporting Consumer"])
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] PROCESSING NODES — Edge / Ingress
+    %% Replace with your actual ingress components: API gateway,
+    %% load balancer, CDN, message broker, etc.
+    %% Use proc_ prefix for all processing node IDs.
+    %% ----------------------------------------------------------
+    subgraph edge["Edge Layer"]
+        direction TB
+        proc_gateway["API Gateway<br>Rate limit, auth,<br>route"]
+        proc_validator["Input Validator<br>Schema, sanitize"]
+    end
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] PROCESSING NODES — Application / Domain
+    %% Replace with your services, workers, or lambdas.
+    %% ----------------------------------------------------------
+    subgraph app["Application Layer"]
+        direction TB
+        proc_cmdsvc["Command Service<br>Write operations"]
+        proc_qrysvc["Query Service<br>Read operations"]
+        proc_evtproc["Event Processor<br>Async handlers"]
+        proc_transform["Data Transformer<br>Map and enrich"]
+    end
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] DATA STORES
+    %% Replace with your actual databases, caches, queues,
+    %% object stores, and search indices.
+    %% Use ds_ prefix for all data-store IDs.
+    %% ----------------------------------------------------------
+    subgraph data["Data Layer"]
+        direction TB
+        ds_primary[("Primary DB<br>Entities, policies")]
+        ds_cache[("Cache<br>Hot read data")]
+        ds_queue[("Message Queue<br>Domain events")]
+        ds_audit[("Audit Store<br>Immutable log")]
+        ds_search[("Search Index<br>Full-text queries")]
+        ds_blob[("Object Store<br>Files, exports")]
+    end
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] DATA FLOWS — Ingress
+    %% Label each edge with the data type or payload shape
+    %% that flows along it.
+    %% ----------------------------------------------------------
+    ext_client -->|"HTTP requests<br>(JSON payloads)"| proc_gateway
+    ext_partner -->|"REST callbacks<br>(signed payloads)"| proc_gateway
+    ext_webhook -->|"Webhook events<br>(event envelope)"| proc_gateway
+
+    proc_gateway -->|"Validated token +<br>raw body"| proc_validator
+    proc_validator -->|"Clean command DTO"| proc_cmdsvc
+    proc_validator -->|"Clean query DTO"| proc_qrysvc
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] DATA FLOWS — Write Path
+    %% ----------------------------------------------------------
+    proc_cmdsvc -->|"Entity row"| ds_primary
+    proc_cmdsvc -->|"Audit record"| ds_audit
+    proc_cmdsvc -->|"Domain event"| ds_queue
+    proc_cmdsvc -->|"Invalidation"| ds_cache
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] DATA FLOWS — Read Path
+    %% ----------------------------------------------------------
+    ds_cache -->|"Cached entity"| proc_qrysvc
+    ds_primary -->|"Entity row<br>(cache miss)"| proc_qrysvc
+    ds_search -->|"Search results"| proc_qrysvc
+    proc_qrysvc -->|"Response DTO"| proc_gateway
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] DATA FLOWS — Async / Event-Driven
+    %% ----------------------------------------------------------
+    ds_queue -->|"Domain event"| proc_evtproc
+    proc_evtproc -->|"Denormalized doc"| ds_search
+    proc_evtproc -->|"Notification payload"| ext_partner
+    proc_evtproc -->|"Index update"| ds_cache
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] DATA FLOWS — Export / Reporting
+    %% ----------------------------------------------------------
+    proc_transform -->|"Query results"| ds_primary
+    ds_primary -->|"Raw rows"| proc_transform
+    proc_transform -->|"Export file<br>(CSV, Parquet)"| ds_blob
+    ds_blob -->|"Download link"| ext_report
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] DATA FLOWS — Egress
+    %% ----------------------------------------------------------
+    proc_gateway -->|"HTTP response<br>(JSON payload)"| ext_client
+    proc_gateway -->|"HTTP response"| ext_partner
+
+    %% ----------------------------------------------------------
+    %% STYLING
+    %% ----------------------------------------------------------
+    classDef external fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef process fill:#e3f2fd,stroke:#1565c0,stroke-width:1px
+    classDef datastore fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef layer fill:#fafafa,stroke:#9e9e9e,stroke-width:1px
+
+    class ext_client,ext_partner,ext_webhook,ext_report external
+    class proc_gateway,proc_validator,proc_cmdsvc,proc_qrysvc,proc_evtproc,proc_transform process
+    class ds_primary,ds_cache,ds_queue,ds_audit,ds_search,ds_blob datastore
+    class edge,app,data layer

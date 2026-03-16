@@ -1,0 +1,123 @@
+%% ============================================================
+%% SEQUENCE DIAGRAM TEMPLATE — Primary Write Path
+%% Style    : Mermaid sequenceDiagram
+%% Purpose  : Show the full request lifecycle for a write
+%%            operation including validation, auth, business
+%%            logic, persistence, audit, and response.
+%% Version  : 1.0.0
+%% Updated  : 2026-03-16
+%% ============================================================
+%% MERMAID STANDARDS
+%%   - Double-quote labels containing special characters
+%%   - Use <br> for line breaks inside labels
+%%   - Explicit participant declarations
+%%   - Stable short aliases
+%%   - Max 5 words per label
+%% ============================================================
+
+sequenceDiagram
+    autonumber
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] PARTICIPANTS
+    %% Rename or add participants to match your architecture.
+    %% Order determines left-to-right positioning.
+    %% ----------------------------------------------------------
+    participant C as "Client"
+    participant A as "API Gateway"
+    participant S as "Service Layer"
+    participant R as "Repository"
+    participant D as "Database"
+    participant AE as "Audit Logger"
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] REQUEST INITIATION
+    %% Adjust the HTTP method, path, and payload shape.
+    %% ----------------------------------------------------------
+    C->>+A: POST /entities<br>{ name, type, attrs }
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] INPUT VALIDATION
+    %% List the validations your API gateway or controller
+    %% performs before forwarding to the service layer.
+    %% ----------------------------------------------------------
+    Note right of A: Validate request schema,<br>required fields,<br>and size limits
+
+    alt "Validation fails"
+        A-->>C: 400 Bad Request<br>{ errors[] }
+    end
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] AUTHENTICATION AND AUTHORIZATION
+    %% Replace with your auth mechanism: JWT verification,
+    %% OAuth token introspection, API-key lookup, etc.
+    %% ----------------------------------------------------------
+    A->>A: Verify JWT signature<br>and extract claims
+
+    alt "Auth fails"
+        A-->>C: 401 Unauthorized
+    end
+
+    A->>A: Check permission:<br>entities.create
+
+    alt "Forbidden"
+        A-->>C: 403 Forbidden
+    end
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] SERVICE DELEGATION
+    %% Adjust the method name and parameters passed to
+    %% the service layer.
+    %% ----------------------------------------------------------
+    A->>+S: createEntity(userId, payload)
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] BUSINESS LOGIC
+    %% Add domain validations, policy checks, enrichment
+    %% steps, or external service calls.
+    %% ----------------------------------------------------------
+    Note right of S: Apply business rules:<br>uniqueness check,<br>policy evaluation,<br>default enrichment
+
+    S->>+R: findByNaturalKey(key)
+    R->>+D: SELECT ... WHERE key = ?
+    D-->>-R: Result set
+    R-->>-S: Optional Entity
+
+    alt "Duplicate detected"
+        S-->>A: ConflictError
+        A-->>C: 409 Conflict
+    end
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] PERSISTENCE
+    %% Adjust the SQL/NoSQL operation, table name, and
+    %% fields persisted.
+    %% ----------------------------------------------------------
+    S->>+R: save(newEntity)
+    R->>+D: INSERT INTO entities ...
+    D-->>-R: Acknowledge + generated ID
+    R-->>-S: Persisted Entity
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] AUDIT TRAIL
+    %% Record the mutation for compliance. Adjust the event
+    %% shape and destination (log, queue, table).
+    %% ----------------------------------------------------------
+    S->>AE: record(CREATE, entityId,<br>actorId, newState)
+    Note right of AE: Async write to<br>audit store
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] RESPONSE
+    %% Adjust the status code, headers, and response body
+    %% to match your API contract.
+    %% ----------------------------------------------------------
+    S-->>-A: Created Entity DTO
+
+    A-->>-C: 201 Created<br>Location: /entities/{id}<br>{ id, name, status, createdAt }
+
+    %% ----------------------------------------------------------
+    %% [CUSTOMIZE] POST-RESPONSE SIDE EFFECTS
+    %% Add async events, notifications, cache invalidation,
+    %% or webhook dispatches that happen after the response.
+    %% ----------------------------------------------------------
+    Note over S,AE: Async: Publish<br>EntityCreated event<br>to message bus
